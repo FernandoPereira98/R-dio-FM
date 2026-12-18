@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rádio FM — Android TV</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: Arial, Helvetica, sans-serif; color: #fff; height: 100vh; overflow: hidden;
+    background: linear-gradient(135deg, #010312 0%, #04184a 55%, #020a2c 100%);
+    padding: 2.2vh 3vw; display: flex; flex-direction: column;
+  }
+  header { display: flex; justify-content: space-between; align-items: center; }
+  h1 { font-size: 4.6vh; letter-spacing: .04em; }
+  h1 span { color: #00c8ff; text-shadow: 0 0 18px #00c8ff; }
+  .sub { color: #9fc3ff; font-size: 2vh; margin-top: .4vh; }
+  #clock { text-align: right; color: #00c8ff; font-size: 3.4vh; font-weight: bold; }
+  #clock small { display: block; color: #9fc3ff; font-size: 1.9vh; font-weight: normal; }
+  main { flex: 1; display: flex; gap: 1.6vw; margin-top: 2vh; min-height: 0; }
+  .panel {
+    background: rgba(8,28,72,.72); border: 1px solid rgba(0,200,255,.35);
+    border-radius: 18px; padding: 2vh 1.4vw; display: flex; flex-direction: column; min-height: 0;
+  }
+  #left { flex: 1.05; }
+  #right { flex: 1.25; align-items: center; text-align: center; }
+  .tabs { display: flex; gap: .8vw; margin-bottom: 1.4vh; }
+  button {
+    font: inherit; color: #fff; background: rgba(10,42,102,.85);
+    border: 1px solid rgba(0,200,255,.45); border-radius: 14px;
+    padding: 1.5vh 1vw; font-size: 2.2vh; font-weight: bold; cursor: pointer; outline: none;
+    transition: transform .12s, background .12s;
+  }
+  button:focus, .station:focus {
+    background: #006ec8; border: 3px solid #00c8ff; transform: scale(1.04);
+    box-shadow: 0 0 22px rgba(0,200,255,.55);
+  }
+  .tabs button { flex: 1; }
+  .tabs button.off { color: #9fc3ff; }
+  #list { overflow-y: auto; flex: 1; padding-right: .4vw; scrollbar-width: none; }
+  #list::-webkit-scrollbar { display: none; }
+  .station {
+    display: flex; align-items: center; gap: 1vw; width: 100%; text-align: left;
+    background: transparent; border: 3px solid transparent; border-radius: 12px;
+    padding: 1.15vh 1vw; margin-bottom: .5vh; font-weight: normal;
+  }
+  .station.current { background: rgba(0,90,170,.45); }
+  .station .f { color: #00c8ff; font-weight: bold; font-size: 2.7vh; min-width: 6.2vw; }
+  .station .n { font-weight: bold; font-size: 2.4vh; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .station .m { color: #9fc3ff; font-size: 1.8vh; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .station .s { color: #ffd23c; font-size: 2.4vh; margin-left: auto; }
+  #empty { color: #9fc3ff; font-size: 2.2vh; text-align: center; margin: auto; display: none; line-height: 1.5; }
+  #freq { font-size: 11vh; font-weight: bold; line-height: 1.05; text-shadow: 0 0 26px #00c8ff; }
+  #name { color: #00c8ff; font-size: 4vh; font-weight: bold; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+  #meta { color: #9fc3ff; font-size: 2.2vh; margin-top: .6vh; }
+  #status { font-size: 2.2vh; margin-top: 1vh; min-height: 3vh; }
+  #eq { display: flex; align-items: flex-end; gap: .35vw; height: 11vh; width: 100%; margin: 2vh 0; }
+  #eq i { flex: 1; background: linear-gradient(to top, #0055aa, #00c8ff); border-radius: 4px; height: 8%; transition: height .18s; }
+  .row { display: flex; gap: .9vw; width: 100%; }
+  .row + .row { margin-top: 1.4vh; }
+  .row button { flex: 1; font-size: 2.5vh; padding: 2vh .5vw; }
+  #play { flex: 1.3; font-size: 3.2vh; }
+  footer { color: #9fc3ff; text-align: center; font-size: 2vh; margin-top: 1.6vh; }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>RÁDIO <span>FM</span></h1>
+    <div class="sub">87,5 – 107,9 MHz • emissoras do Brasil • Android TV</div>
+  </div>
+  <div id="clock"></div>
+</header>
+<main>
+  <section class="panel" id="left">
+    <div class="tabs">
+      <button id="tabAll">Todas as frequências</button>
+      <button id="tabFav" class="off">★ Favoritos</button>
+    </div>
+    <div id="list"></div>
+    <div id="empty">Nenhum favorito ainda.<br>Ouça uma emissora e aperte ☆ Favoritar.</div>
+  </section>
+  <section class="panel" id="right">
+    <div id="freq">--,- MHz</div>
+    <div id="name"></div>
+    <div id="meta"></div>
+    <div id="status">Pronto para ouvir</div>
+    <div id="eq"></div>
+    <div class="row">
+      <button id="prev">⏮ Anterior</button>
+      <button id="play">▶ Ouvir</button>
+      <button id="next">Próxima ⏭</button>
+    </div>
+    <div class="row">
+      <button id="fav">☆ Favoritar</button>
+      <button id="alt">Outra emissora desta frequência</button>
+    </div>
+  </section>
+</main>
+<footer>Controle remoto: ↑ ↓ ← → navegar • OK selecionar/ouvir • a lista rola sozinha</footer>
+<audio id="audio" preload="none"></audio>
+
+<script>
+var DATA = [{"f": 87.5, "list": [{"n": "Radio Cidade 87.5 FM", "s": "", "u": "https://srv2.braudio.com.br/sc/7344/;?1708352992585", "g": ""}, {"n": "Rádio Nascente 87.5 FM", "s": "São Paulo", "u": "https://servidor38.brlogic.com:7116/live", "g": "popular, sertanejo raiz"}, {"n": "Rádio Tucupi 87.5 FM", "s": "Pará", "u": "https://radiosnet.site/stream/radiotucupi", "g": ""}, {"n": "Rádio Integração 87.5 FM", "s": "São Paulo", "u": "http://stm27.xcast.com.br:9246/stream", "g": "popular"}]}, {"f": 87.7, "list": [{"n": "Conselheiro 87.7 FM", "s": "Rio de Janeiro", "u": "http://stm1.streamproarte.com.br:7204/stream?1685285676227", "g": "comunitária, eclética"}]}, {"f": 87.9, "list": [{"n": "Rádio Caverá FM 87.9", "s": "Rio Grande do Sul", "u": "https://s05.maxcast.com.br:8012/live?id=692006007223", "g": "nativista, pop"}, {"n": "Gazeta Anápolis 87.9", "s": "Goiás", "u": "https://radio.gazetaanapolis.fm.br/listen/on_line/mp3-high?1744807592276", "g": ""}, {"n": "Rádio Impacto Fm 87,9", "s": "", "u": "https://stm2.matutos.com.br:10980/;", "g": ""}, {"n": "Radio Amiga 87.9", "s": "São Paulo", "u": "https://stm51.srvstm.com:11280/stream", "g": ""}]}, {"f": 88.1, "list": [{"n": "Globo FM 88,1", "s": "Rio de Janeiro", "u": "https://playerservices.streamtheworld.com/api/livestream-redirect/RADIO_GLOBO_RJAAC.aac?dist=radioscombr", "g": "esportes, músicas atuais"}]}, {"f": 88.3, "list": [{"n": "Sucesso FM 88,3", "s": "Rio de Janeiro", "u": "https://servidor36.brlogic.com:8300/live?1696916321806", "g": "brasil, funk"}]}, {"f": 88.5, "list": [{"n": "Radio Educadora 88.5 FM - Conceicao do Jacuipe", "s": "Bahia", "u": "http://45.179.90.65:9100/stream", "g": "bahia, berimbau"}]}, {"f": 88.7, "list": [{"n": "Music FM 88.7", "s": "Pernambuco", "u": "http://cast4.audiostream.com.br:8006/live", "g": ""}, {"n": "Rádio Itay 88.7 FM", "s": "Paraná", "u": "https://stm1.streamproarte.com.br:7530/stream", "g": "pop music, sertanejo"}, {"n": "Jovem Pan Aracaju 88,7 FM", "s": "Sergipe", "u": "https://8060.brasilstream.com.br/stream", "g": ""}, {"n": "Music FM Recife 88.7", "s": "Pernambuco", "u": "https://cast4.audiostream.com.br:2006/live?1778102684498", "g": ""}]}, {"f": 88.9, "list": [{"n": "Rádio Mix FM 88,9 MHz (Juiz de Fora - MG)", "s": "Minas Gerais", "u": "https://stream02.ouveai.com.br/8034/stream", "g": "misc"}, {"n": "Rádio Notícia 88,9 FM Americana SP", "s": "", "u": "https://stm24.xcast.com.br:11928/stream", "g": "musica"}]}, {"f": 89.1, "list": [{"n": "Rádio Ótima 89.1 FM", "s": "São Paulo", "u": "https://ice.fabricahost.com.br/otimafm891", "g": "hits, popular"}, {"n": "Rádio Maravilha 89.1 FM", "s": "Minas Gerais", "u": "https://stm19.srvstm.com:7080/stream?1771884971836", "g": "gospel"}]}, {"f": 89.3, "list": [{"n": "Baiana FM 89,3", "s": "Bahia", "u": "https://cast.radiu.live:8903/stream", "g": "esportes, music"}, {"n": "89 A Rádio Rock Curitiba 89.3 FM", "s": "Paraná", "u": "https://ice.fabricahost.com.br/89fmcuritiba", "g": "rock"}, {"n": "Rádio 89.3 FM Imbituba", "s": "Santa Catarina", "u": "https://live.paineldj.com.br/proxy/radiofm89f?mp=/stream", "g": "brega, esportes"}, {"n": "Adore 89,3 FM Maceió", "s": "Alagoas", "u": "https://03.painelstreaming.com.br:27014/stream", "g": "católica, gospel music"}]}, {"f": 89.5, "list": [{"n": "Rádio Nova Paradiso 89.5 FM", "s": "Rio de Janeiro", "u": "https://27583.live.streamtheworld.com/NOVABRASIL_RIOAAC.aac?1771933348412", "g": "adulta, flashback"}, {"n": "Estção FM 89.5", "s": "Rio Grande do Sul", "u": "https://play.radio.br:8089/estacaofm/estacaofm/icecast.audio", "g": "barão, carlos barbosa"}]}, {"f": 89.7, "list": [{"n": "Tiradentes (Manaus) 89.7 FM", "s": "Amazonas", "u": "http://189.2.83.108:8040/tiradentes", "g": "jornalismo, local music"}, {"n": "Rádio Querência 89.7 FM", "s": "", "u": "https://s30.maxcast.com.br:8046/live", "g": ""}]}, {"f": 89.9, "list": [{"n": "Jovem Pan FM Campinas - 89.9", "s": "São Paulo", "u": "https://paineldj5.com.br:20028/stream", "g": "pop, rock"}, {"n": "Rádio Xodó 89.9 FM - Aracaju Sergipe", "s": "Sergipe", "u": "http://09.stmip.net:8824/stream", "g": "pop music"}]}, {"f": 90.1, "list": [{"n": "Alpha FM 90,1 — Curitiba", "s": "Paraná", "u": "https://radio901.webnimbus.cloud/radioalpha/icecast.audio", "g": "adult contemporary"}, {"n": "Gospel Fm 90.1Fm", "s": "São Paulo", "u": "https://shoutcast2.s12.com.br:16002/;stream.nsv&type=mp3", "g": ""}]}, {"f": 90.3, "list": [{"n": "Rádio BandNews RJ 90.3 FM", "s": "Rio de Janeiro", "u": "https://playerservices.streamtheworld.com/api/livestream-redirect/BANDNEWSFM_RJAAC.aac?", "g": "notícias"}, {"n": "Rádio São Bento FM - RSB 90.3", "s": "Santa Catarina", "u": "https://cast2.youngtech.radio.br/listen/saobento903fm/radio", "g": ""}]}, {"f": 90.5, "list": [{"n": "CBN São Paulo 90,5 FM", "s": "São Paulo", "u": "https://playerservices.streamtheworld.com/api/livestream-redirect/CBN_SPAAC.aac", "g": "notícias, jornalismo"}]}, {"f": 90.7, "list": [{"n": "Jovem Pan FM Porto Alegre 90,7", "s": "Rio Grande do Sul", "u": "http://centova6.ciclanohost.com.br:9256/", "g": "pop, notícias"}]}, {"f": 90.9, "list": [{"n": "Rádio Bandeirantes 90,9 FM", "s": "São Paulo", "u": "https://playerservices.streamtheworld.com/api/livestream-redirect/RadioBandeirantesAAC", "g": "notícias, esporte"}]}, {"f": 91.1, "list": [{"n": "Rádio Jovem Pan 91.1 FM", "s": "São Paulo", "u": "https://cast2.hoost.com.br:8039/stream", "g": "pop rock, young"}, {"n": "Rádio Cidade Grajaú 91.1 FM", "s": "Maranhão", "u": "https://servidor25-2.brlogic.com:8268/live?source=website", "g": ""}, {"n": "91.1 FM Sertaneja", "s": "São Paulo", "u": "https://sc4s.cdn.upx.com:8075/stream", "g": "sertanejo"}, {"n": "Radio Sinal Fm 91,1", "s": "Ceará", "u": "https://cdn-radiosin.ciclano.io/proxy/radiosin/stream", "g": ""}]}, {"f": 91.3, "list": [{"n": "Rádio Disney - Brasil FM 91.3", "s": "", "u": "https://playerservices.streamtheworld.com/api/livestream-redirect/DISNEY_BRA_SP_ADP.aac", "g": ""}, {"n": "Rádio Jornal 91.3 FM", "s": "Sergipe", "u": "https://str1.streamhostpg.com.br:8124/stream", "g": "jornalismo"}, {"n": "Antena 1 FM 91.3 MHz / Juiz de Fora - MG", "s": "Minas Gerais", "u": "https://stream02.ouveai.com.br:7017/stream", "g": "soft adult contemporary, soft rock"}, {"n": "Alpha FM Floripa 91.3", "s": "Santa Catarina", "u": "https://radio01.zas.media/8006/stream", "g": "80s, 90s"}]}, {"f": 91.5, "list": [{"n": "Pontal FM 91.5 FM", "s": "", "u": "https://9128.brasilstream.com.br/stream?origem=site", "g": ""}]}, {"f": 91.7, "list": [{"n": "Rádio Educadora 91.7 FM", "s": "São Paulo", "u": "https://stm22.xcast.com.br:11282/stream", "g": "dance, pop"}]}, {"f": 91.9, "list": [{"n": "Rádio Rural de Natal 91.9 FM", "s": "Rio Grande do Norte", "u": "https://live9.livemus.com.br:27802/stream?1732977845423", "g": "local news, mpb"}, {"n": "Rádio Vinha FM 91,9", "s": "Goiás", "u": "http://streaming.vinhafm.com.br/stream", "g": "gospel"}]}, {"f": 92.1, "list": [{"n": "Rádio Sabiá FM 92.1 Coité", "s": "Bahia", "u": "http://stm18.xcast.com.br:11414/stream", "g": ""}]}, {"f": 92.3, "list": [{"n": "Mega Fm 92.3", "s": "", "u": "https://rrdns-megasistema.webnow.com.br/mega.aac", "g": ""}, {"n": "Massa FM Maringá 92.3", "s": "Paraná", "u": "https://stm01.virtualcast.com.br:8116/massamaringa", "g": ""}]}, {"f": 92.5, "list": [{"n": "Kiss FM - 92.5 - São Paulo", "s": "São Paulo", "u": "https://26593.live.streamtheworld.com/RADIO_KISSFM_ADP.aac", "g": "rock"}, {"n": "Radio Cidade de Campinas 92,5", "s": "", "u": "https://9794.brasilstream.com.br/stream?rand=tk0GS", "g": ""}, {"n": "Rádio Municipal FM 92.5 FM Quedas", "s": "Paraná", "u": "https://8590.omegastreaming.com.br/stream", "g": "bandinha, comunitária"}, {"n": "Unica FM - Paracatu MG 92.5 FM", "s": "Minas Gerais", "u": "https://live-audio.unicanoar.com/live", "g": "ecletica, pop"}]}, {"f": 92.7, "list": [{"n": "Liberal FM 92.7", "s": "", "u": "https://str01.str.srv.br:7006/stream", "g": ""}]}, {"f": 92.9, "list": [{"n": "Radio Liberdade 92.9 (Belo Horizonte - MG)", "s": "Minas Gerais", "u": "https://8335.brasilstream.com.br/stream", "g": "sertanejo"}, {"n": "Liberdade 92.9 (Belo Horizonte - MG)", "s": "Minas Gerais", "u": "http://srv14.brasilstream.com.br:8335/stream", "g": "sertanejo"}, {"n": "Rádio Liberdade 92.9 FM", "s": "Minas Gerais", "u": "https://8335.brasilstream.com.br/stream?1797355503796", "g": "sertanejo"}]}, {"f": 93.1, "list": [{"n": "Mundo Livre FM Londrina 93,1", "s": "Paraná", "u": "https://rrdns-continental.webnow.com.br/mllondrina.mp3", "g": "londrina, rock"}, {"n": "Sucesso FM 93.1", "s": "", "u": "https://stm7.conectastreaming.com:19876/stream", "g": ""}, {"n": "SpaceSex 93.1", "s": "Espírito Santo", "u": "https://8846.brasilstream.com.br/stream", "g": "eletronic, flashback"}, {"n": "Rádio Grande Vale 93.1 FM", "s": "Minas Gerais", "u": "https://sonicpanel.oficialserver.com:7004/;stream.nsv&type=ac+", "g": "brazilian music, brazilian pop"}]}, {"f": 93.3, "list": [{"n": "93,3 FM (Barbacena MG)", "s": "Minas Gerais", "u": "https://sws.onradio.biz/8126/stream", "g": ""}, {"n": "93.3 FM (Barbacena)", "s": "Minas Gerais", "u": "https://sws.onradio.biz/8126/stream?1746145643130", "g": "mpb, noticias"}, {"n": "Difusora 93,3 FM Maceió", "s": "Alagoas", "u": "https://radio.saopaulo01.com.br/9348/stream", "g": "jornalismo, popular"}, {"n": "Laser 93.3", "s": "", "u": "https://8577.brasilstream.com.br/stream?rand=kEiDl", "g": ""}]}, {"f": 93.5, "list": [{"n": "Nova Brasil FM 93.5 Aracaju", "s": "Sergipe", "u": "http://24273.live.streamtheworld.com/NOVABRASIL_ARACAJUAAC_SC", "g": "aracaju, brazilian pop"}]}, {"f": 93.7, "list": [{"n": "Rádio Nativa 93.7 FM Irecê - BA", "s": "Bahia", "u": "http://stm3.srvif.com:7128/stream?1716397382938=", "g": "forró, sertanejo"}, {"n": "Alternativa FM Quixadá 93.7", "s": "Ceará", "u": "https://srv1.braudio.com.br:7412/stream", "g": "eclética"}, {"n": "Metropolitana FM 93.7 Foz", "s": "Paraná", "u": "https://8624.brasilstream.com.br/stream", "g": "brasil, foz do iguacu"}]}, {"f": 93.9, "list": [{"n": "Rádio Marabá FM 93,9", "s": "Mato Grosso do Sul", "u": "https://rvn01.painelstream.net:9274/", "g": "chamame, ecletic"}, {"n": "Rádio Real FM 93.9", "s": "Rio de Janeiro", "u": "https://centova2.svdns.com.br:20077/stream", "g": ""}]}, {"f": 94.1, "list": [{"n": "Melody 94.1 FM", "s": "", "u": "https://sc4s.cdn.upx.com:8080/stream", "g": ""}, {"n": "Rádio Clock 94,1 FM", "s": "Espírito Santo", "u": "https://azura4.cmaudioevideo.com:8040/radio.aac", "g": "adult, contemporany"}, {"n": "Rádio Boa 94.1 Fm Alagoinhas", "s": "Bahia", "u": "https://cast.radiu.live:9304/stream", "g": "eclética, popular"}]}, {"f": 94.3, "list": [{"n": "Nova Brasil FM Recife", "s": "Pernambuco", "u": "http://27573.live.streamtheworld.com/NOVABRASIL_RECAAC_SC", "g": "brazilian music, local news"}, {"n": "Rádio Cidade 94.3 FM Natal RN", "s": "", "u": "https://cidadedosolaac.jmvstream.com/stream?1732978147095", "g": "local news, mpb"}, {"n": "Rádio Brasil Novo 94.3 FM", "s": "Santa Catarina", "u": "https://stm10.virtualcast.com.br:8464/rbnjaraguasul", "g": "hits, popular"}]}, {"f": 94.5, "list": [{"n": "Radio Oeste FM 94,5", "s": "", "u": "http://radio.viaflux.com:5599/live", "g": "variety"}]}, {"f": 94.7, "list": [{"n": "Antena 1 São Paulo, SP", "s": "São Paulo", "u": "http://antena1.newradio.it/stream?ext=.mp3", "g": "adult contemporary, jazz"}, {"n": "Rádio Tropical FM 94.7 MHz (Barbacena - MG)", "s": "Minas Gerais", "u": "https://servidor37-5.brlogic.com:8044/live?source=website", "g": "misc"}, {"n": "Rádio Antena 1 - São Paulo (94.7 FM)", "s": "São Paulo", "u": "https://hd-antena1.crossradio.com.br/stream/2;", "g": "adult contemporary, pop"}, {"n": "Gold FM 94.7", "s": "São Paulo", "u": "https://stm2.voxhd.com.br:6808/stream/", "g": "jazz, mpb"}]}, {"f": 94.9, "list": [{"n": "Rádio Interativa FM 94.9", "s": "", "u": "http://suaradio1.dyndns.ws:13551/stream", "g": ""}, {"n": "Hot Mix 94.9 FM", "s": "São Paulo", "u": "https://stm17.xcast.com.br:10908/stream?type=http", "g": "hits"}]}, {"f": 95.1, "list": [{"n": "Cultura FM 95.1 Mhz (Uberlândia - MG)", "s": "Minas Gerais", "u": "https://8040.brasilstream.com.br/stream", "g": "brazilian music, miscellaneous"}]}, {"f": 95.3, "list": [{"n": "Nordeste FM 95.3 - Feira de Santana", "s": "Bahia", "u": "https://cast.radiu.live:9988/stream", "g": "bahia, feira de santana"}]}, {"f": 95.5, "list": [{"n": "Rádio Bom Sucesso 95.5 FM", "s": "Minas Gerais", "u": "http://euroticast5.euroti.com.br:8110/stream", "g": "cultural"}]}, {"f": 95.7, "list": [{"n": "Rádio Vida Melhor FM 95,7", "s": "", "u": "https://servidor32-4.brlogic.com:8480/live?source=site", "g": "gospel evangélica"}, {"n": "Rádio Itatiaia 95.7 FM", "s": "", "u": "https://8903.brasilstream.com.br/stream", "g": "news, soccer"}, {"n": "Tropical fm 95.7", "s": "", "u": "https://player.centralcast.com.br/proxy/7024", "g": ""}, {"n": "Rádio Nação 95.7 FM", "s": "Santa Catarina", "u": "https://stm01.virtualcast.com.br:8014/nacaojoinville?1776797312625", "g": "gospel evangélica"}]}, {"f": 95.9, "list": [{"n": "Rádio Grenal 95.9 FM", "s": "Rio Grande do Sul", "u": "https://grenal.audiostream.com.br:20000/aac?1771934582309", "g": "esportes, futebol"}, {"n": "Santa Bárbara FM 95,9", "s": "", "u": "https://servidor36-4.brlogic.com:8474/live", "g": "pop"}, {"n": "Rádio Sergipe 95.9 FM - Aracaju Sergipe", "s": "Sergipe", "u": "http://08.stmip.net:8012/stream", "g": ""}, {"n": "Jovem pan 95,9 FM", "s": "Pernambuco", "u": "https://cast4.audiostream.com.br:20004/jp95", "g": "jovem, pop rock"}]}, {"f": 96.1, "list": [{"n": "Band FM 96,1 — São Paulo", "s": "São Paulo", "u": "https://playerservices.streamtheworld.com/api/livestream-redirect/BANDFM_SPAAC", "g": "popular, sertanejo"}, {"n": "Rádio BBN 96.1 FM", "s": "Paraná", "u": "https://audio-edge-es6pf.mia.g.radiomast.io/ec065d59-f358-48c9-a288-4efc797e5860", "g": "gospel"}, {"n": "Classic pan 96,1 FM", "s": "Minas Gerais", "u": "https://8374.brasilstream.com.br/stream", "g": "adulta, música clássica"}, {"n": "Rádio Tropical Vale 96.1 FM", "s": "Minas Gerais", "u": "https://8442.brasilstream.com.br/stream?1771884870919", "g": "hits, sertaneja"}]}, {"f": 96.5, "list": [{"n": "Super Radio Tupi 96.5", "s": "Rio de Janeiro", "u": "https://8923.brasilstream.com.br/stream", "g": "local news, news talk"}, {"n": "Radio Tupi FM 96.5", "s": "", "u": "https://8923.brasilstream.com.br/stream?origem=site-tupi.fm", "g": ""}, {"n": "Clube FM 96,5 MHz (Belo Horizonte - MG)", "s": "Minas Gerais", "u": "https://8112.brasilstream.com.br/stream", "g": "internacional, nacional"}, {"n": "Rádio Cultura de Lavras 96.5 FM (Lavras - MG)", "s": "Minas Gerais", "u": "https://servidor36.brlogic.com:7048/live", "g": "96.5 fm, lavras"}]}, {"f": 96.7, "list": [{"n": "Melodia Gospel 96.7 FM Foz", "s": "Paraná", "u": "https://srv2.braudio.com.br/7598", "g": "brasil, foz do iguacu"}, {"n": "Meio Norte FM 96.7", "s": "Ceará", "u": "https://webradio.amsolution.com.br/radio/8200/quixada", "g": ""}]}, {"f": 96.9, "list": [{"n": "Difusora Manaus 96,9", "s": "Amazonas", "u": "http://69.16.236.247:9300/;mp3", "g": "jornalismo"}, {"n": "Rádio Emboabas FM 96,9 Mhz (São João Del Rei - MG)", "s": "Minas Gerais", "u": "https://paineldj6.com.br:20144/stream", "g": "misc"}, {"n": "Princesa FM 96.9 - Feira de Santana", "s": "Bahia", "u": "https://virtues.live:8178/stream", "g": "bahia, entretenimento"}]}, {"f": 97.1, "list": [{"n": "Supersom FM 97.1 MHz (Uberaba - MG)", "s": "Minas Gerais", "u": "https://9790.brasilstream.com.br/stream", "g": "música popular brasileira, sertanejo"}, {"n": "Fronteira FM 97.1", "s": "Rio Grande do Sul", "u": "https://sonicpanel.oficialserver.com/9992/stream", "g": "hits, pop"}, {"n": "Rádio Difusora 97.1 FM", "s": "São Paulo", "u": "https://27403.live.streamtheworld.com/DISFUSORA_RBAAC.aac", "g": "rock"}]}, {"f": 97.3, "list": [{"n": "Rádio Atlântida 97.3 FM - Criciúma", "s": "Santa Catarina", "u": "https://26573.live.streamtheworld.com/ATL_CRI_FM.mp3", "g": ""}, {"n": "Maragogi Fm 97.3", "s": "Alagoas", "u": "https://04.painelstreaming.com.br:27124/;", "g": "contemporary music, forró"}, {"n": "Penedo FM 97,3", "s": "Alagoas", "u": "https://stm16.painelcast.com:7206/stream", "g": "hits, popular"}]}, {"f": 97.5, "list": [{"n": "Radio Pampa FM 97,5 - Porto Alegre", "s": "Rio Grande do Sul", "u": "http://cast4.audiostream.com.br:8653/aac", "g": "news"}, {"n": "Melodia FM 97.5", "s": "Rio de Janeiro", "u": "https://server01.ouvir.radio.br:8033/stream", "g": "gospel"}, {"n": "Nova Brasil FM Brasília, DF", "s": "Distrito Federal", "u": "http://27443.live.streamtheworld.com/NOVABRASIL_BSBAAC_SC", "g": "brasilia, brazilian music"}, {"n": "Radio Goioere FM 97,5", "s": "", "u": "https://8727.omegastreaming.com.br/stream?", "g": "misc"}]}, {"f": 97.7, "list": [{"n": "Rockett 97,7", "s": "Espírito Santo", "u": "https://8817.brasilstream.com.br/stream?cc=1645359200316", "g": "rock"}, {"n": "Rádio São Francisco Anápolis - 97.7FM", "s": "Goiás", "u": "https://cast.hoost.com.br:20150/stream", "g": "notícias, sertanejo"}, {"n": "Radio Hot 97.7", "s": "", "u": "http://servidor23.brlogic.com:7782/autodj", "g": "brazilian music, hits"}, {"n": "Metropolitana FM 97,7 Maceió", "s": "Alagoas", "u": "https://streaming.livespanel.com:8032/maceiofm", "g": "pop rock popular, sertaneja"}]}, {"f": 97.9, "list": [{"n": "Rádio Gerais 97.9 FM", "s": "Minas Gerais", "u": "https://live.paineldj.com.br/proxy/geraisfm?mp=/stream&1771933578586", "g": "eclética, hits"}]}, {"f": 98.1, "list": [{"n": "Conexão FM 98,1", "s": "Tocantins", "u": "https://ssl1.transmissaodigital.com:20441/stream", "g": "entreterimento, musicas"}, {"n": "Morada FM 98.1 Araraquara", "s": "São Paulo", "u": "https://stm22.xcast.com.br:7144/stream?type=http", "g": "hits, news"}, {"n": "Rádio 98.1 FM", "s": "Minas Gerais", "u": "https://9526.brasilstream.com.br/stream?1771933780794", "g": "eclética, samba pagode"}, {"n": "Rádio Bom Jesus 98.1 FM", "s": "Bahia", "u": "https://stream19.streamingdevideo.com.br:18050/stream?1785695163267", "g": ""}]}, {"f": 98.3, "list": [{"n": "Rádio Notícias Tatuí - 98,3 FM", "s": "São Paulo", "u": "https://ice.fabricahost.com.br/radionoticias", "g": ""}, {"n": "Rádio Petrolina FM", "s": "Pernambuco", "u": "http://hd4.matutos.com.br:8324/;stream.mp3", "g": "community radio, full service"}, {"n": "Rádio Rede Sucesso 98.3 FM", "s": "", "u": "http://cast61.sitehosting.com.br:8446/live", "g": ""}, {"n": "Jovem Pan 98.3 - Taubaté, SP", "s": "São Paulo", "u": "http://shout35.crossradio.com.br:8012/", "g": "adult contemporary, pop"}]}, {"f": 98.5, "list": [{"n": "Rádio Terra 98.5 FM", "s": "", "u": "https://server2.webradios.com.br:19196/9196", "g": ""}, {"n": "Mirador FM – 98.5", "s": "", "u": "https://paineldj6.com.br:20066/stream?1707585400268", "g": ""}]}, {"f": 98.7, "list": [{"n": "Rádio Ecológica FM 98,7 Mhz (São João Del Rei - MG)", "s": "Minas Gerais", "u": "https://server06.srvsh.com.br:7440/stream", "g": "misc"}, {"n": "Rádio Colméia 98.7 FM", "s": "Minas Gerais", "u": "https://stm04.virtualcast.com.br:8024/colmeiamaringa?1771884660703", "g": "católica, popular"}, {"n": "FM Verdade 98,7", "s": "", "u": "https://stm23.xcast.com.br:11038/stream", "g": "eclética"}, {"n": "Radio Tropical Fm 98,7 Fortaleza", "s": "Ceará", "u": "http://centova2.svdns.com.br:8315/live", "g": ""}]}, {"f": 98.9, "list": [{"n": "Rádio Arapuan 98.9 FM", "s": "Paraíba", "u": "https://streaming.engelhosting.com.br:10036/stream", "g": "eclética, hits"}, {"n": "98,9 FM Curitiba", "s": "Paraná", "u": "https://playerservices.streamtheworld.com/api/livestream-redirect/98FM_CWBAAC.aac?dist=site", "g": ""}]}, {"f": 99.1, "list": [{"n": "Clube FM 99.1", "s": "Distrito Federal", "u": "https://radio.saopaulo01.com.br:10913/stream", "g": "hits, pop"}, {"n": "Jovem Pan FM - Belo Horizonte - MG - 99.1 Mhz", "s": "Minas Gerais", "u": "https://8062.brasilstream.com.br/stream?origem=task_site", "g": ""}, {"n": "Radio Jovem Pan 99.1 FM Belo Horizonte", "s": "Minas Gerais", "u": "https://8062.brasilstream.com.br//stream?origem=jovem_pan_site", "g": "90s, pop"}, {"n": "Studio FM 99.1", "s": "Santa Catarina", "u": "https://paineldj.com.br:20055/stream", "g": "sertanejo"}]}, {"f": 99.3, "list": [{"n": "Rádio Minas 99.3 FM", "s": "Minas Gerais", "u": "http://centova.jmvstream.com:9816/stream?1771878727642", "g": "esportes, noticiários"}]}, {"f": 99.5, "list": [{"n": "99,5 FM Goiânia GO", "s": "", "u": "https://ssl.zoeweb.net/proxy/serradourada?mp=/stream", "g": "musica"}]}, {"f": 99.7, "list": [{"n": "Rádio FM O Dia 99.7 FM", "s": "Rio de Janeiro", "u": "https://wz7.servidoresbrasil.com:8274/stream", "g": "popular, samba pagode"}, {"n": "Rádio Saudade FM 99.7", "s": "", "u": "https://playerservices.streamtheworld.com/api/livestream-redirect/SAUDADE_FMAAC.aac", "g": "adult, classic hits"}, {"n": "Radio Saudade 99.7 FM", "s": "São Paulo", "u": "https://stream.cadena.com.br/saudadefm-santossp?dist=radios.com.br-santos", "g": ""}, {"n": "Sara Brasil FM 99.7 Brasília", "s": "Distrito Federal", "u": "https://hts07.brascast.com:13482/live", "g": ""}]}, {"f": 99.9, "list": [{"n": "Band FM Triângulo 99.9 Mhz (Uberlândia - MG)", "s": "Minas Gerais", "u": "https://stm28.xcast.com.br:11364/stream", "g": "música popular brasileira"}, {"n": "Rádio JB FM 99.9", "s": "Rio de Janeiro", "u": "https://26573.live.streamtheworld.com/JBFMAAC.aac?1771934687401", "g": "adulta, flashback"}]}, {"f": 100.1, "list": [{"n": "Rádio Transamérica 100.1 FM", "s": "Paraná", "u": "https://playerservices.streamtheworld.com/api/livestream-redirect/RT_SPAAC.aac", "g": "música pop, sertanejo"}, {"n": "Jovem Pan FM - Vitória - ES - 100.1", "s": "Espírito Santo", "u": "https://shout25.crossradio.com.br:18022/1", "g": "contemporary hits radio, jovem"}, {"n": "Radio Cidade 100.1", "s": "", "u": "http://sl.dnip.com.br:10376/stream", "g": ""}, {"n": "Rádio Marinha (Natal) 100.1 FM RN Brasil", "s": "Rio Grande do Norte", "u": "https://stm0.inovativa.net/listen/radiomarinha/radio.mp3", "g": ""}]}, {"f": 100.3, "list": [{"n": "Rádio Terra FM 100.3", "s": "Maranhão", "u": "http://servidor30.brlogic.com:8622/live?1561450793452", "g": ""}, {"n": "TMC Curitiba 100.3 FM", "s": "Paraná", "u": "https://playerservices.streamtheworld.com/api/livestream-redirect/RT_CWB.mp3", "g": "news, sports"}, {"n": "Rede aleluia 100,3 FM Maceió", "s": "Alagoas", "u": "https://station.azrmcsoftbroadcast.com.br/listen/radio_alagoas/Alagoas", "g": "gospel music"}, {"n": "Rádio Itapuí 100.3 FM", "s": "Rio Grande do Sul", "u": "https://stm3.srvif.com:6756/stream", "g": "mix, pop"}]}, {"f": 100.5, "list": [{"n": "Fm O Dia 100.5", "s": "Rio de Janeiro", "u": "http://streaming.livespanel.com:20000/live", "g": ""}, {"n": "Clube FM 100,5", "s": "São Paulo", "u": "https://sc4s.cdn.upx.com:8069/stream%22%20data-turbolinks-permanent", "g": ""}, {"n": "Rádio Super 100.5 FM", "s": "", "u": "https://servidor32-2.brlogic.com:8200/live?source=website", "g": ""}, {"n": "Rádio Líder FM 100.5", "s": "", "u": "https://player.srvsh.com.br/proxy/6822", "g": "br, brazil"}]}, {"f": 100.7, "list": [{"n": "CBN Salvador 100,7", "s": "", "u": "https://sv1.audiostream.com.br/radio/8030/stream", "g": "esportes, musica"}, {"n": "Jovem pan 100,7 FM Maceió", "s": "Alagoas", "u": "https://directradios.net/proxy/jpmaceio?mp=/stream", "g": "jovem, top 40"}, {"n": "Radio Harmonia Mercosul FM 100.7 MHZ", "s": "Paraná", "u": "https://stm1.srvif.com:13938/stream", "g": ""}, {"n": "100.7 FM Comercial", "s": "", "u": "https://stream.jmhost.com.br/radio/8370/stream/1", "g": "br, brazil"}]}, {"f": 100.9, "list": [{"n": "Rádio Inconfidência FM 100,9", "s": "Minas Gerais", "u": "https://ssl.zoeweb.net/proxy/inconfidencia?mp=/stream", "g": ""}, {"n": "Rádio Cultura FM 100.9 Brasília DF", "s": "Distrito Federal", "u": "https://ssl1.transmissaodigital.com:20028/live", "g": "regional"}, {"n": "Voz News FM 100.9 MHz (Januária - MG)", "s": "Minas Gerais", "u": "http://s01.transmissaodigital.com:7390/stream", "g": "esportes, nacionais"}, {"n": "Jovem pan 100,9 FM feira de Santana", "s": "Bahia", "u": "https://8046.brasilstream.com.br/stream", "g": "jovem, pop rock"}]}, {"f": 101.1, "list": [{"n": "Torres FM 101,1", "s": "Rio Grande do Sul", "u": "https://cast4.audiostream.com.br:2661/mp3", "g": "80's, 80s"}, {"n": "FM Liberdade 101,1", "s": "Minas Gerais", "u": "https://8148.brasilstream.com.br/stream", "g": "pop, sertaneja"}, {"n": "Radio Cultura FM 101.1 Catalão-GO-BR", "s": "Goiás", "u": "http://cast.hoost.com.br:9740/stream", "g": "local news, musica popular"}]}, {"f": 101.3, "list": [{"n": "Rádio Metrópole FM 101.3 Salvador", "s": "Bahia", "u": "https://listen.radioking.com/radio/268642/stream/313975", "g": "news, sports"}, {"n": "Rádio Federal Fm 101,3 Mhz UNIFAL", "s": "Minas Gerais", "u": "http://cast61.sitehosting.com.br:8443/live", "g": "educational, university radio"}, {"n": "Rádio Guaíba 101.3 FM", "s": "Rio Grande do Sul", "u": "https://radio.saopaulo01.com.br:10827/stream", "g": "futebol, musica"}, {"n": "Jaraguá FM 101.3", "s": "Santa Catarina", "u": "http://cast.hoost.com.br:9701/stream", "g": "journalism, local music"}]}, {"f": 101.5, "list": [{"n": "Sucesso FM 101,5", "s": "Goiás", "u": "https://radio02.logicahost.com.br:7035/stream", "g": ""}, {"n": "Rádio Imprensa FM 101,5", "s": "São Paulo", "u": "http://rrdns-imprensafm.webnow.com.br/imprensafm64k.mp3", "g": "eclética, jazz"}]}, {"f": 101.7, "list": [{"n": "Alpha Fm 101.7", "s": "São Paulo", "u": "https://playerservices.streamtheworld.com/api/livestream-redirect/RADIO_ALPHAFM_ADP.aac", "g": ""}, {"n": "Sete Colinas FM 101.7", "s": "Minas Gerais", "u": "https://8300.brasilstream.com.br/stream", "g": "musicas, notícias"}, {"n": "Rádio Sucesso FM 101,7 Mhz (Barbacena MG)", "s": "Minas Gerais", "u": "http://s01.onradio.biz:7666/stream", "g": "misc"}]}, {"f": 101.9, "list": [{"n": "Rádio Metropolitana 101.9", "s": "São Paulo", "u": "https://cloud.cdnseguro.com:2008/", "g": "community, other"}, {"n": "Rádio Chapada 101.9 FM", "s": "Bahia", "u": "https://stm6.xcast.com.br:7866/stream", "g": ""}, {"n": "Difusora FM 101,9", "s": "Paraná", "u": "https://8545.brasilstream.com.br/stream?origem=site", "g": "curitiba"}]}, {"f": 102.1, "list": [{"n": "Mix Rio 102.1 Rio de Janeiro, RJ", "s": "Rio de Janeiro", "u": "http://24233.live.streamtheworld.com/MIXRIOAAC_SC", "g": "brazilian pop, rio de janeiro"}, {"n": "BH FM 102,1 MHz (Belo Horizonte - MG)", "s": "Minas Gerais", "u": "https://playerservices.streamtheworld.com/api/livestream-redirect/BHFMAAC.aac", "g": "funk, internacional"}, {"n": "Radio Sociedade News 102.1 FM - Feira de Santana", "s": "Bahia", "u": "https://virtues.live:8288/stream", "g": "bahia, esportes"}, {"n": "Universitária FM 102.1", "s": "São Paulo", "u": "https://stm3.srvif.com:7726/stream", "g": "pop"}]}, {"f": 102.3, "list": [{"n": "Canarinho FM 102.3 Mhz (Divinésia - MG)", "s": "Minas Gerais", "u": "https://paineldj.com.br:20196/stream", "g": ""}, {"n": "Rádio Fronteira 102.3 FM", "s": "", "u": "https://8028.brasilstream.com.br/stream", "g": ""}]}, {"f": 102.5, "list": [{"n": "Rádio Estrada Real FM 102.5 MHz (Ouro Branco - MG)", "s": "Minas Gerais", "u": "https://9981.brasilstream.com.br/stream", "g": "misc"}, {"n": "Rádio Fandango 102.5 FM", "s": "Rio Grande do Sul", "u": "https://s01.transmissaodigital.com:7112/stream", "g": ""}, {"n": "Alagoas FM 102,5 Penedo", "s": "Alagoas", "u": "https://stm26.xcast.com.br:11260/stream", "g": "jornalismo(all news)"}]}, {"f": 102.7, "list": [{"n": "Jovem pan News Maceió 102,7 FM", "s": "Alagoas", "u": "https://streaming.livespanel.com:20520/", "g": "jornalismo(all news)"}, {"n": "Rádio Kbum 102,7FM", "s": "Rio de Janeiro", "u": "https://stm1.glaudiotecnology.uk:7008/stream", "g": ""}, {"n": "Planeta FM 102,7 — Miraguaí", "s": "Rio Grande do Sul", "u": "https://live.paineldj.com.br/proxy/planetafmhd?mp=/stream", "g": "eclética"}]}, {"f": 102.9, "list": [{"n": "Rádio Jovem Pan 102.9 FM", "s": "Mato Grosso", "u": "https://paineldj5.com.br:20030/stream", "g": "entertainment, journalism"}, {"n": "Rádio Cidade - Rio de Janeiro - 102.9 FM", "s": "", "u": "https://playerservices.streamtheworld.com/api/livestream-redirect/RADIOCIDADEAAC.aac", "g": "brazilian rock, classic rock"}, {"n": "A Hora FM 102.9", "s": "Rio Grande do Sul", "u": "https://cast2.youngtech.radio.br/radio/8340/radio", "g": ""}, {"n": "Rádio Itatiunga 102.9 FM", "s": "Paraíba", "u": "https://str1.streamhostpg.com.br:8100/stream", "g": "eclética, hits"}]}, {"f": 103.1, "list": [{"n": "Jovem pan 103,1 FM Caruaru", "s": "Pernambuco", "u": "https://cast4.audiostream.com.br:20003/jp101", "g": "jovem, pop rock"}]}, {"f": 103.3, "list": [{"n": "Cultura FM 103,3 — São Paulo", "s": "São Paulo", "u": "https://player-culturafm.stream.uol.com.br/live/culturafm.m3u8", "g": "clássica, MPB"}, {"n": "ABC FM 103,3 — Porto Alegre", "s": "Rio Grande do Sul", "u": "https://streamabc.gruposinos.com.br:8443/radio", "g": "popular"}]}, {"f": 103.5, "list": [{"n": "Rádio Yeshua 103,5 FM", "s": "Bahia", "u": "https://stm24.srvaudio.com.br:9306/;", "g": "\"today's best country\""}]}, {"f": 103.6, "list": [{"n": "Francês FM 103,6 Penedo", "s": "Alagoas", "u": "https://s16.maxcast.com.br:8711/live", "g": "eclética, popular"}]}, {"f": 103.7, "list": [{"n": "Antena 1 Rio de Janeiro, RJ", "s": "Rio de Janeiro", "u": "http://a1rj.streams.com.br:7801/sm", "g": "adult contemporary, brazilian music"}, {"n": "Radio Tropical 103.7 FM", "s": "", "u": "https://ice.fabricahost.com.br/radiotropicalvix", "g": ""}, {"n": "Pajuçara FM 103,7 Maceió", "s": "Alagoas", "u": "https://cast3.hoost.com.br:8679/stream", "g": "eclética, popular"}, {"n": "Irecê Líder FM 103.7 Irecê - BA", "s": "Bahia", "u": "http://192.99.14.210:8223/stream?1716384253550=", "g": "eclética"}]}, {"f": 103.9, "list": [{"n": "Tempo FM 103.9", "s": "", "u": "https://radio.webfrequencia.com.br:8110/tempofm", "g": ""}, {"n": "Light FM 103.9 MHz (Belo Horizonte - MG)", "s": "Minas Gerais", "u": "https://8231.brasilstream.com.br/stream", "g": "light classics"}, {"n": "Jovem pan FM Curitiba 103,9", "s": "Paraná", "u": "https://e-spo-102.fabricahost.com.br/jpcuritiba?f=1781705068N01KVAYBM544A2EGMJKGEDZMDQP&tid=01KVAYBM54RGVTWKGWCDASFWKH", "g": "jovem, pop rock"}, {"n": "Rádio Light 103.9 FM", "s": "Minas Gerais", "u": "https://8231.brasilstream.com.br/stream?1771879486925", "g": "adulta, flashback"}]}, {"f": 104.1, "list": [{"n": "Minas FM 104,1 MHz (Divinópolis - MG)", "s": "Minas Gerais", "u": "https://minasfmaac.jmvstream.com/stream", "g": "brazilian music, misc"}, {"n": "Rádio Nevasca FM 104.1", "s": "", "u": "https://cast2.youngtech.radio.br/radio/8110/radio", "g": "country"}, {"n": "Jovem pan 104,1 FM", "s": "Amazonas", "u": "https://shout25.crossradio.com.br:18022/stream", "g": "jovem, pop rock"}, {"n": "Rádio Amorim 104.1 FM", "s": "Mato Grosso", "u": "http://streaming05.maxcast.com.br:8080/live", "g": "entertainment, local news"}]}, {"f": 104.3, "list": [{"n": "Rádio Atlântida 104.3 FM - Joinville", "s": "Santa Catarina", "u": "https://playerservices.streamtheworld.com/api/livestream-redirect/ATL_JOIAAC.aac?1697701252085", "g": ""}, {"n": "Rádio Aparecida 104.3 FM", "s": "São Paulo", "u": "https://aparecida.jmvstream.com/stream?1771934151722", "g": "católica, christian music"}, {"n": "Rádio Cidade Maracaju 104.3 FM", "s": "Mato Grosso do Sul", "u": "https://servidor33-5.brlogic.com:7078/live", "g": "chamame, ecletic"}]}, {"f": 104.5, "list": [{"n": "FM Rio Jaguaribe 104.5", "s": "Ceará", "u": "https://sws.onradio.biz:9972/stream", "g": "jaguaribe"}, {"n": "Nova Era FM 104.5", "s": "Santa Catarina", "u": "https://sonicpanel.oficialserver.com/8022/stream?type=http&nocache=1", "g": "pop, rock"}, {"n": "CBN 104,5 FM Maceió", "s": "Alagoas", "u": "http://v3.directradios.com:8229/stream", "g": "esportes, jornalismo(all news)"}]}, {"f": 104.7, "list": [{"n": "Rádio Justiça 104.7 FM", "s": "Distrito Federal", "u": "https://server01.ouvir.radio.br:8036/stream", "g": "jornalismo, news"}, {"n": "104.7 Universitária - UFES", "s": "", "u": "https://everest.radionanet.com:8990/stream", "g": ""}, {"n": "104.7 FM Natal RN Brazil", "s": "Rio Grande do Norte", "u": "https://radios.braviahost.com.br:8000/radio.mp3", "g": ""}, {"n": "Educativa FM 104,7 - Campo Grande", "s": "Mato Grosso do Sul", "u": "https://stream01.digilab.com.br/fertel/radio/icecast.audio", "g": ""}]}, {"f": 104.9, "list": [{"n": "Rádio União FM 104,9 Mauriti", "s": "Ceará", "u": "https://servidor35-2.brlogic.com:7030/live?1599145118524", "g": "forró, mauriti"}, {"n": "Cultura FM 104.9 MHz (Uberaba - MG)", "s": "Minas Gerais", "u": "https://8571.brasilstream.com.br/stream", "g": "música popular brasileira, sertanejo raiz"}, {"n": "Rádio Top 104.9 FM", "s": "Santa Catarina", "u": "http://audio01.viaflux.com.br:5500/live", "g": "top40"}, {"n": "Radio Novo Milênio FM (104,9) Pirapozinho SP", "s": "São Paulo", "u": "https://stream3.svrdedicado.org/8258/stream", "g": ""}]}, {"f": 105.1, "list": [{"n": "Rádio Universidade 105.1 FM", "s": "Paraíba", "u": "https://stm20.srvstm.com:7264/;?type=https&nocache=1", "g": "adulta, eclética"}, {"n": "Radio Terra 105.1", "s": "", "u": "https://cast.youngtech.radio.br/radio/8680/radio", "g": ""}, {"n": "PLUS FM SOBRAL 105.1MHz", "s": "Ceará", "u": "http://webradio.amsolution.com.br/radio/8030/sobral", "g": ""}]}, {"f": 105.3, "list": [{"n": "Radio Olinda 105,3", "s": "", "u": "https://radio.saopaulo01.com.br:10771/stream", "g": "catolica"}, {"n": "Itatiaia FM 105.3 MHz (Juiz de Fora/MG)", "s": "Minas Gerais", "u": "https://8372.brasilstream.com.br/stream", "g": ""}, {"n": "Diplomata 105,3 FM", "s": "", "u": "http://srv01.brasilstream.com.br:9512/stream", "g": ""}]}, {"f": 105.5, "list": [{"n": "Ouro Verde FM Easy 105.5", "s": "Paraná", "u": "https://8522.brasilstream.com.br/stream", "g": "brasil, brazilian music"}, {"n": "Espacial FM - Pará de Minas 105.5 FM", "s": "Minas Gerais", "u": "http://paineldj4.com.br:8300/stream.mp3?type=.mp3", "g": "brazilian music, gerais"}, {"n": "Sensação FM 105.5 Mhz (Rio Pomba - MG)", "s": "Minas Gerais", "u": "https://sv10.hdradios.net:8226/stream", "g": "miscellaneous, popular music"}, {"n": "Radio Tri Fm 105.5 Santos Sp", "s": "", "u": "https://radios.poolwebwork.com.br/8026/stream", "g": ""}]}, {"f": 105.7, "list": [{"n": "Atlântico Sul FM 105,7 — Fortaleza", "s": "Ceará", "u": "https://streaming.livespanel.com:21057/stream", "g": "adulto contemporâneo"}, {"n": "Rádio Unesp FM 105,7", "s": "São Paulo", "u": "https://audio.tv.unesp.br/unespfm", "g": "educativa"}]}, {"f": 105.9, "list": [{"n": "Nossa FM 105,9", "s": "Minas Gerais", "u": "https://audiostream.i9suaradio.com:1195/stream", "g": "pop, variedades"}, {"n": "Rádio Castanhal 105.9 FM", "s": "Pará", "u": "https://server08.srvsh.com.br:8484/stream", "g": ""}, {"n": "Rádio Cultura 105.9 FM", "s": "Piauí", "u": "https://wms5.webradios.com.br:19082/9082?1777496765798", "g": ""}, {"n": "Rádio Paraitinga 105.9 FM", "s": "São Paulo", "u": "https://radio02.kingcast.com.br:7210/stream", "g": "ecletic, pop"}]}, {"f": 106.1, "list": [{"n": "Francês FM 106,1 Maceió", "s": "Alagoas", "u": "https://26643.live.streamtheworld.com/FRANCESFM_MACAAC.aac?dist=RadiosNet", "g": "eclética, popular"}]}, {"f": 106.3, "list": [{"n": "Rádio Mix 106.3 FM", "s": "São Paulo", "u": "https://playerservices.streamtheworld.com/api/livestream-redirect/MIXFM_SAOPAULOAAC.aac", "g": "chr, pop-rock"}, {"n": "Rádio SB 106.3 FM", "s": "São Paulo", "u": "https://s02.taaqui.org:9004/live", "g": "popular, sertanejo"}, {"n": "Ucp 106.3 Fm", "s": "", "u": "https://ns3084454.ip-145-239-68.eu/8004/stream", "g": "br, brazil"}]}, {"f": 106.5, "list": [{"n": "Serra FM 106,5 Rio Verde de MT", "s": "Mato Grosso do Sul", "u": "https://rvn01.painelstream.net:9276/stream", "g": "mato grosso do sul, popular"}, {"n": "Rádio Click 106.5 FM", "s": "São Paulo", "u": "https://8535.brasilstream.com.br/stream", "g": ""}]}, {"f": 106.7, "list": [{"n": "Sertaneja 106.7", "s": "São Paulo", "u": "https://sc4s.cdn.upx.com:8067/stream", "g": "country, sertanejo"}, {"n": "Rádio Band 106.7 FM", "s": "São Paulo", "u": "https://stm2.xcast.com.br:11264/stream", "g": "pagode, popular"}, {"n": "Rádio Viva 106.7 FM", "s": "São Paulo", "u": "http://stm51.conectastm.com:11314/stream", "g": "aracatuba, araçatuba"}, {"n": "Radio Voz FM 106.7 FM", "s": "Paraná", "u": "https://radio.saopaulo01.com.br/8110/stream", "g": ""}]}, {"f": 106.9, "list": [{"n": "Universidade FM 106,9", "s": "Maranhão", "u": "http://s26.maxcast.com.br:8280/live", "g": "local music, local radio"}]}, {"f": 107.1, "list": [{"n": "Radio Ilha FM 107,1", "s": "", "u": "https://casthttps.suaradionanet.net/13325/stream", "g": "pop"}, {"n": "Morena FM 107,1 FM - Campo Grande", "s": "Mato Grosso do Sul", "u": "http://centova.svdns.com.br:25518/stream", "g": "classic rock, rock"}, {"n": "Cobra Fm 107.1", "s": "", "u": "https://stream.enetbras.com.br/7028/stream", "g": "misc"}, {"n": "Rádio 107.1 FM", "s": "Rio de Janeiro", "u": "https://servidor25.brlogic.com:7024/live", "g": "80s, 90s"}]}, {"f": 107.3, "list": [{"n": "Rádio jovem pan 107,3 FM Varginha", "s": "Minas Gerais", "u": "https://server01.ouvir.radio.br:8042/stream", "g": "jovem, top 40"}, {"n": "Rádio Magia 107.3 FM", "s": "Santa Catarina", "u": "https://play.wisestream.io/magiafm", "g": ""}]}, {"f": 107.5, "list": [{"n": "107,5 FM — Simplesmente Diferente", "s": "Santa Catarina", "u": "https://cast2.youngtech.radio.br/radio/8290/radio", "g": "gospel music"}, {"n": "Rádio Universitária Uberlândia 107.5 FM", "s": "Minas Gerais", "u": "https://servidor33.brlogic.com:7006/live", "g": ""}, {"n": "Jovem pan 107,5 FM Belém", "s": "Pará", "u": "https://radio01.zas.media/8038/stream", "g": "jovem, pop rock"}]}, {"f": 107.7, "list": [{"n": "Rádio ON FM 107,7 MHz (Juiz de Fora - MG)", "s": "Minas Gerais", "u": "https://cast4.hoost.com.br:20214/stream", "g": "misc"}, {"n": "Educativa 107,7 FM Maceió", "s": "Alagoas", "u": "https://radio.saopaulo01.com.br/9370/stream", "g": "jornalismo, música"}, {"n": "Rádio Santa Cecília FM - Santos (107.7 FM)", "s": "São Paulo", "u": "https://radio01.kingcast.com.br:7160/stream", "g": "adult contemporary, classic hits"}]}, {"f": 107.9, "list": [{"n": "Educativa Inatel - 107,9 FM", "s": "Minas Gerais", "u": "https://educativainatel.radioca.st/stream", "g": "adult contemporary, classic hits"}, {"n": "Rádio Gazeta 107.9 FM", "s": "Rio Grande do Sul", "u": "https://hts03.brascast.com:7106/stream", "g": "popular"}, {"n": "Rádio universitária FM 107.9", "s": "Ceará", "u": "http://200.129.35.230:8081/ouvir", "g": ""}, {"n": "Tribuna FM 107.9 Recife", "s": "Pernambuco", "u": "https://servidor25-4.brlogic.com:7010/live?source=5258", "g": ""}]}];
+var audio = document.getElementById('audio');
+var freqIdx = 0, stationIdx = 0, attempts = 0, showingFav = false, playing = false, tuning = false;
+var favorites = [];
+try { favorites = JSON.parse(localStorage.getItem('radiofm_tv_fav') || '[]'); } catch (e) {}
+try {
+  var saved = JSON.parse(localStorage.getItem('radiofm_tv_last') || 'null');
+  if (saved) { freqIdx = Math.min(saved[0], DATA.length - 1); stationIdx = saved[1] || 0; }
+} catch (e) {}
+if (!DATA[freqIdx] || stationIdx >= DATA[freqIdx].list.length) { freqIdx = 0; stationIdx = 0; }
+
+function $(id) { return document.getElementById(id); }
+function fmt(f) { return f.toFixed(1).replace('.', ',') + ' MHz'; }
+function current() { return DATA[freqIdx].list[stationIdx]; }
+function favKey(fi, st) { return fi + '|' + st.n; }
+function isFav(fi, st) { return favorites.indexOf(favKey(fi, st)) >= 0; }
+function save() {
+  try {
+    localStorage.setItem('radiofm_tv_fav', JSON.stringify(favorites));
+    localStorage.setItem('radiofm_tv_last', JSON.stringify([freqIdx, stationIdx]));
+  } catch (e) {}
+}
+
+// Equalizador
+var eqBars = [];
+for (var i = 0; i < 24; i++) { var b = document.createElement('i'); $('eq').appendChild(b); eqBars.push(b); }
+setInterval(function () {
+  eqBars.forEach(function (bar, i) {
+    var h = playing ? 20 + Math.random() * 80
+          : tuning ? 35 + 30 * Math.sin(Date.now() / 180 + i * .6)
+          : 8;
+    bar.style.height = h + '%';
+  });
+}, 180);
+
+// Relogio
+function clock() {
+  var d = new Date();
+  $('clock').innerHTML = d.toLocaleTimeString('pt-BR', {hour: '2-digit', minute: '2-digit'}) +
+    '<small>' + d.toLocaleDateString('pt-BR', {weekday: 'short', day: 'numeric', month: 'short'}) + '</small>';
+}
+clock(); setInterval(clock, 20000);
+
+function renderList() {
+  var list = $('list');
+  list.innerHTML = '';
+  var items = [];
+  if (showingFav) {
+    DATA.forEach(function (e, fi) {
+      e.list.forEach(function (st, si) { if (isFav(fi, st)) items.push([fi, si]); });
+    });
+  } else {
+    DATA.forEach(function (e, fi) { items.push([fi, 0]); });
+  }
+  $('empty').style.display = items.length ? 'none' : 'block';
+  list.style.display = items.length ? 'block' : 'none';
+  items.forEach(function (pair) {
+    var fi = pair[0], si = pair[1], e = DATA[fi], st = e.list[si];
+    var btn = document.createElement('button');
+    btn.className = 'station' + (fi === freqIdx && st.n === current().n ? ' current' : '');
+    var meta = st.s + (st.g ? (st.s ? ' • ' : '') + st.g : '');
+    btn.innerHTML = '<span class="f">' + fmt(e.f).replace(' MHz', '') + '</span>' +
+      '<span style="min-width:0"><div class="n">' +
+      ((playing || tuning) && fi === freqIdx && st.n === current().n ? '♪ ' : '') + st.n +
+      '</div><div class="m">' + meta + '</div></span>' +
+      '<span class="s">' + (isFav(fi, st) ? '★' : '') + '</span>';
+    btn.onclick = function () { play(fi, si); };
+    btn.onfocus = function () { btn.scrollIntoView({block: 'nearest'}); };
+    list.appendChild(btn);
+  });
+  $('tabAll').className = showingFav ? 'off' : '';
+  $('tabFav').className = showingFav ? '' : 'off';
+}
+
+function renderNow(status) {
+  var e = DATA[freqIdx], st = current();
+  $('freq').textContent = fmt(e.f);
+  $('name').textContent = st.n;
+  var meta = st.s + (st.g ? (st.s ? '  •  ' : '') + st.g : '');
+  if (e.list.length > 1) meta += (meta ? '  •  ' : '') + e.list.length + ' emissoras nesta frequência';
+  $('meta').textContent = meta;
+  if (status) $('status').textContent = status;
+  $('play').textContent = (playing || tuning) ? '⏸ Pausar' : '▶ Ouvir';
+  $('fav').textContent = isFav(freqIdx, st) ? '★ Favorito' : '☆ Favoritar';
+  renderList();
+}
+
+function play(fi, si) {
+  freqIdx = fi; stationIdx = si; attempts = 0; save();
+  start();
+}
+function start() {
+  var st = current();
+  playing = false; tuning = true;
+  renderNow('Sintonizando ' + fmt(DATA[freqIdx].f) + '…');
+  audio.src = st.u;
+  audio.play().catch(function () { /* o evento error cuida da troca */ });
+}
+function stop(status) {
+  audio.pause(); audio.removeAttribute('src'); audio.load();
+  playing = false; tuning = false;
+  renderNow(status);
+}
+audio.addEventListener('playing', function () {
+  playing = true; tuning = false; renderNow('Tocando agora');
+});
+audio.addEventListener('error', function () {
+  if (!tuning && !playing) return;
+  attempts++;
+  var total = DATA[freqIdx].list.length;
+  if (attempts < total) {
+    stationIdx = (stationIdx + 1) % total; save();
+    renderNow('Sem resposta, tentando outra emissora de ' + fmt(DATA[freqIdx].f) + '…');
+    start();
+  } else {
+    playing = false; tuning = false;
+    renderNow('Não consegui sintonizar ' + fmt(DATA[freqIdx].f) + '. Tente outra frequência.');
+  }
+});
+
+$('play').onclick = function () {
+  if (playing || tuning) stop('Pausado'); else play(freqIdx, stationIdx);
+};
+$('next').onclick = function () { play((freqIdx + 1) % DATA.length, 0); };
+$('prev').onclick = function () { play((freqIdx - 1 + DATA.length) % DATA.length, 0); };
+$('alt').onclick = function () {
+  var total = DATA[freqIdx].list.length;
+  if (total <= 1) { renderNow('Só há esta emissora em ' + fmt(DATA[freqIdx].f)); return; }
+  play(freqIdx, (stationIdx + 1) % total);
+};
+$('fav').onclick = function () {
+  var key = favKey(freqIdx, current());
+  var i = favorites.indexOf(key);
+  if (i >= 0) favorites.splice(i, 1); else favorites.push(key);
+  save(); renderNow(i >= 0 ? 'Removida dos favoritos' : 'Adicionada aos favoritos ★');
+};
+$('tabAll').onclick = function () { showingFav = false; renderList(); };
+$('tabFav').onclick = function () { showingFav = true; renderList(); };
+
+// Navegacao pelas setas do controle remoto (foco espacial)
+document.addEventListener('keydown', function (ev) {
+  var dirs = {ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0]};
+  if (!dirs[ev.key]) return;
+  ev.preventDefault();
+  var focusables = Array.prototype.filter.call(
+    document.querySelectorAll('button'), function (el) { return el.offsetParent !== null; });
+  var cur = document.activeElement;
+  if (!cur || focusables.indexOf(cur) < 0) { $('play').focus(); return; }
+  var r = cur.getBoundingClientRect();
+  var cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+  var d = dirs[ev.key], best = null, bestScore = Infinity;
+  focusables.forEach(function (el) {
+    if (el === cur) return;
+    var q = el.getBoundingClientRect();
+    var dx = (q.left + q.width / 2) - cx, dy = (q.top + q.height / 2) - cy;
+    if (d[0] !== 0 && dx * d[0] <= 4) return;
+    if (d[1] !== 0 && dy * d[1] <= 4) return;
+    var score = Math.abs(d[0] ? dx : dy) + Math.abs(d[0] ? dy : dx) * 3;
+    if (score < bestScore) { bestScore = score; best = el; }
+  });
+  if (best) best.focus();
+});
+
+renderNow();
+$('play').focus();
+</script>
+</body>
+</html>
